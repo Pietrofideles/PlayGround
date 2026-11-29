@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>VOID STRIKE — 3D Survival</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root { --cyan:#73f7ff; --orange:#ffb26b; --red:#ff4a68; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#05070d; color:#fff; font-family:Inter,Segoe UI,Arial,sans-serif; }
+    #game { position:fixed; inset:0; }
+    canvas { display:block; }
+    #vignette { position:fixed; inset:0; pointer-events:none; box-shadow:inset 0 0 180px 40px #000; }
+    #hud { position:fixed; inset:0; pointer-events:none; padding:20px 28px; }
+    .brand { position:absolute; top:24px; left:28px; font-weight:900; letter-spacing:5px; font-size:18px; text-shadow:0 0 18px #3fe8ff77; }
+    .brand small { display:block; color:#7a8797; font-size:9px; letter-spacing:3px; margin-top:-2px; }
+    .top-right { position:absolute; right:28px; top:20px; text-align:right; }
+    .wave-label { color:#95a3b3; letter-spacing:3px; font-size:10px; }
+    #wave { color:var(--orange); font-size:30px; font-weight:900; line-height:1; margin-top:2px; }
+    #score { font-size:12px; color:#b8c4cf; margin-top:8px; letter-spacing:2px; }
+    .bottom-left { position:absolute; left:28px; bottom:26px; width:260px; }
+    .bar-label { display:flex; justify-content:space-between; font-size:9px; letter-spacing:2px; color:#8e9da9; margin-bottom:7px; }
+    .bar { height:7px; background:#ffffff12; border:1px solid #ffffff18; transform:skewX(-18deg); overflow:hidden; }
+    #healthFill { height:100%; width:100%; background:linear-gradient(90deg,#4de2ff,#9dfaff); box-shadow:0 0 12px #52dfff; transition:width .15s; }
+    #shieldFill { height:100%; width:100%; background:linear-gradient(90deg,#1a6ea4,#73f7ff); box-shadow:0 0 12px #52dfff; }
+    .shield { margin-top:9px; }
+    #crosshair { position:absolute; left:50%; top:50%; width:32px; height:32px; transform:translate(-50%,-50%); opacity:.9; }
+    #crosshair:before,#crosshair:after { content:""; position:absolute; background:#bafaff; box-shadow:0 0 8px #68eaff; }
+    #crosshair:before { width:32px; height:1px; left:0; top:15px; clip-path:polygon(0 0,40% 0,40% 100%,0 100%,0 0,60% 0,100% 0,100% 100%,60% 100%,60% 0); }
+    #crosshair:after { height:32px; width:1px; left:15px; top:0; clip-path:polygon(0 0,100% 0,100% 40%,0 40%,0 0,0 60%,100% 60%,100% 100%,0 100%,0 60%); }
+    #bossHealth { position:absolute; left:50%; bottom:38px; transform:translateX(-50%); width:min(520px,55vw); display:none; }
+    #bossHealth .name { text-align:center; font-size:9px; letter-spacing:4px; color:#ff8096; margin-bottom:6px; }
+    #bossFill { height:6px; background:linear-gradient(90deg,#ff315e,#ff7d86); box-shadow:0 0 14px #ff315e; width:100%; }
+    #start, #gameover { position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 60%,#14202b77,#05070ddd 72%); text-align:center; }
+    #gameover { display:none; }
+    .panel { max-width:620px; padding:30px; }
+    .kicker { color:var(--cyan); letter-spacing:8px; font-size:10px; margin-bottom:12px; }
+    h1 { font-size:clamp(48px,9vw,86px); line-height:.82; letter-spacing:-5px; margin:0 0 20px; font-style:italic; text-shadow:0 0 40px #57eaff44; }
+    h1 span { color:var(--cyan); }
+    .subtitle { color:#9ba8b4; max-width:480px; margin:0 auto 28px; line-height:1.7; font-size:13px; }
+    button { pointer-events:auto; border:1px solid #80efff; background:#64e6ff18; color:white; letter-spacing:4px; font-weight:800; padding:15px 26px; cursor:pointer; clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); }
+    button:hover { background:#64e6ff35; box-shadow:0 0 22px #64e6ff55; }
+    .controls { margin-top:22px; color:#778695; font-size:9px; letter-spacing:2px; }
+    #announcement { position:absolute; left:50%; top:35%; transform:translate(-50%,-50%) skewX(-8deg); font-size:clamp(20px,4vw,38px); font-weight:900; letter-spacing:10px; text-align:center; opacity:0; transition:.35s; text-shadow:0 0 30px #ffb26b; }
+    #announcement.show { opacity:1; }
+    #touch { display:none; position:fixed; inset:0; z-index:6; pointer-events:none; }
+    .stick { position:absolute; left:24px; bottom:28px; width:120px; height:120px; border:1px solid #ffffff22; border-radius:50%; pointer-events:auto; }
+    .knob { position:absolute; width:48px; height:48px; left:36px; top:36px; border-radius:50%; background:#ffffff18; border:1px solid #ffffff55; }
+    #fireTouch { right:28px; bottom:42px; left:auto; width:96px; height:96px; display:flex; align-items:center; justify-content:center; font-size:10px; letter-spacing:2px; }
+    @media (pointer:coarse),(max-width:700px) { #touch { display:block; } .bottom-left { bottom:155px; width:180px; } #hud { padding:12px 16px; } .brand { top:14px; left:16px; } .top-right { right:16px; top:14px; } }
+  </style>
+</head>
+<body>
+  <div id="game"></div><div id="vignette"></div>
+  <div id="hud">
+    <div class="brand">VOID STRIKE<small>TACTICAL FLIGHT UNIT</small></div>
+    <div class="top-right"><div class="wave-label">WAVE</div><div id="wave">01</div><div id="score">000000</div></div>
+    <div id="crosshair"></div>
+    <div class="bottom-left">
+      <div class="bar-label"><span>HULL</span><span id="healthText">100%</span></div><div class="bar"><div id="healthFill"></div></div>
+      <div class="shield"><div class="bar-label"><span>SHIELD</span><span id="shieldText">100%</span></div><div class="bar"><div id="shieldFill"></div></div></div>
+    </div>
+    <div id="bossHealth"><div class="name">DREADNOUGHT</div><div class="bar"><div id="bossFill"></div></div></div>
+    <div id="announcement">WAVE 1</div>
+  </div>
+  <div id="touch"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="stick" id="fireTouch">FIRE</div></div>
+  <div id="start"><div class="panel"><div class="kicker">ORBITAL DEFENSE // SECTOR 7</div><h1>VOID <span>STRIKE</span></h1><p class="subtitle">Pilote a nave de ataque, sobreviva às ondas hostis e neutralize o Dreadnought.</p><button id="startBtn">INICIAR MISSÃO</button><div class="controls">WASD / SETAS · MOUSE · CLIQUE PARA ATIRAR</div></div></div>
+  <div id="gameover"><div class="panel"><div class="kicker">SINAL DE VIDA PERDIDO</div><h1>NAVE <span>DESTRUÍDA</span></h1><p class="subtitle" id="finalScore">PONTUAÇÃO 000000</p><button id="restartBtn">REINICIAR</button></div></div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
