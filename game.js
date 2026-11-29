@@ -1,15 +1,15 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const game=document.getElementById('game');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x07111d); scene.fog=new THREE.FogExp2(0x07111d,.018);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.FogExp2(0x9bbdce,.006);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,1000);
 const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; game.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xc8efff,0x18304a,2.4));
-const sun=new THREE.DirectionalLight(0xffffff,2.5); sun.position.set(-20,40,20); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffffff,0x637b8c,2.8));
+const sun=new THREE.DirectionalLight(0xffffff,3.2); sun.position.set(-20,40,20); scene.add(sun);
 
 const track=new THREE.Group();
-const trackFloor=new THREE.Mesh(new THREE.PlaneGeometry(38,800),new THREE.MeshStandardMaterial({color:0x152636,metalness:.35,roughness:.5}));
+const trackFloor=new THREE.Mesh(new THREE.PlaneGeometry(38,800),new THREE.MeshStandardMaterial({color:0x506879,metalness:.08,roughness:.82}));
 trackFloor.rotation.x=-Math.PI/2;trackFloor.position.y=-8;track.add(trackFloor);
 for(const x of [-10,-3.333,3.333,10]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,800),new THREE.MeshBasicMaterial({color:0x79d7eb}));rail.position.set(x,-7.88,0);track.add(rail)}
 for(let z=-390;z<410;z+=8){for(const x of [-16.5,16.5]){const marker=new THREE.Mesh(new THREE.BoxGeometry(.18,.35,3.6),new THREE.MeshBasicMaterial({color:0xffb25c}));marker.position.set(x,-7.62,z);track.add(marker)}}
@@ -23,6 +23,7 @@ const left=new THREE.Mesh(new THREE.BoxGeometry(2.4,.25,1.1),dark);left.position
 for(const x of [-2.3,2.3]){const eng=new THREE.Mesh(new THREE.CylinderGeometry(.38,.55,.8,12),dark);eng.rotation.x=Math.PI/2;eng.position.set(x,-.05,1.65);g.add(eng);const glow=new THREE.Mesh(new THREE.ConeGeometry(.28,.9,12),new THREE.MeshBasicMaterial({color:0x66efff,transparent:true,opacity:.9}));glow.rotation.x=-Math.PI/2;glow.position.set(x,-.05,2.45);g.add(glow)}
 return g} 
 const player=makeShip();player.position.set(0,-1,0);scene.add(player);
+const invisibleSideBarriers={left:-13.5,right:13.5};
 
 let bullets=[], enemies=[], particles=[], running=false, mouseDown=false, touchFire=false;
 let wave=1,score=0,health=100,shield=100,spawnQueue=0,spawnTimer=0, boss=null, distance=0, speed=1.15;
@@ -98,7 +99,7 @@ let camYaw=0,camPitch=.08,fireCooldown=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(.033,(clock?.getElapsedTime()||0));
 if(running){
  const moveX=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickDX;
- player.position.x+=moveX*.30;player.position.x=Math.max(-13.5,Math.min(13.5,player.position.x));
+ player.position.x+=moveX*.30;player.position.x=Math.max(invisibleSideBarriers.left,Math.min(invisibleSideBarriers.right,player.position.x));
  player.position.y-=stickDY*.22;
  player.position.y+=((keys.KeyW||keys.ArrowUp)?0.22:0)-((keys.KeyS||keys.ArrowDown)?0.22:0);
  player.position.y=Math.max(-5.2,Math.min(3.8,player.position.y));
