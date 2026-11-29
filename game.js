@@ -103,6 +103,12 @@ const left=new THREE.Mesh(new THREE.BoxGeometry(2.4,.25,1.1),dark);left.position
 for(const x of [-2.3,2.3]){const eng=new THREE.Mesh(new THREE.CylinderGeometry(.38,.55,.8,12),dark);eng.rotation.x=Math.PI/2;eng.position.set(x,-.05,1.65);g.add(eng);const glow=new THREE.Mesh(new THREE.ConeGeometry(.28,.9,12),new THREE.MeshBasicMaterial({color:0x66efff,transparent:true,opacity:.9}));glow.rotation.x=-Math.PI/2;glow.position.set(x,-.05,2.45);g.add(glow)}
 return g} 
 const player=makeShip();player.position.set(0,-1,0);scene.add(player);
+
+const savedColor=parseInt(localStorage.getItem('voidStrikeShipColor')||'0xbac7cf',16);
+function applyShipColor(color){
+  player.traverse(child=>{if(child.isMesh&&child.material?.color&&child.material!==child.materials)child.material.color.setHex(color)});
+}
+applyShipColor(savedColor);
 const invisibleSideBarriers={left:-13.5,right:13.5};
 
 let bullets=[], enemies=[], particles=[], running=false, mouseDown=false, touchFire=false;
@@ -196,8 +202,32 @@ function enemyBullet(p){const b=new THREE.Mesh(new THREE.SphereGeometry(.22,7,7)
 
 function startWave(){document.getElementById('announcement').textContent=wave%5===0?'DREADNOUGHT':'WAVE '+wave;document.getElementById('announcement').classList.add('show');setTimeout(()=>document.getElementById('announcement').classList.remove('show'),1400);spawnQueue=wave%5===0?1:5+wave*2;spawnTimer=0}
 function reset(){wave=1;score=0;distance=0;speed=1.15;health=shield=100;enemies.forEach(e=>scene.remove(e));bullets.forEach(b=>scene.remove(b));if(boss){scene.remove(boss);boss=null}enemies=[];bullets=[];player.position.set(0,-1,0);document.getElementById('bossHealth').style.display='none';document.getElementById('gameover').style.display='none';running=true;startWave()}
-document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';reset()};
-document.getElementById('restartBtn').onclick=reset;
+const start=document.getElementById('start');
+document.getElementById('storyBtn').onclick=()=>{start.style.display='none';reset()};
+for(const [buttonId,screenId] of [['workshopBtn','workshop'],['achievementsBtn','achievements'],['settingsBtn','settings']]){
+  document.getElementById(buttonId).onclick=()=>{document.getElementById(screenId).style.display='flex'};
+}
+for(const button of document.querySelectorAll('[data-back]')) button.onclick=()=>button.closest('.overlay').style.display='none';
+const savedColorHex=(savedColor).toString(16).padStart(6,'0');
+for(const choice of document.querySelectorAll('.choice[data-color]')){
+  if(choice.dataset.color.slice(2).toLowerCase()===savedColorHex||parseInt(choice.dataset.color,16)===savedColor)choice.classList.add('active');
+  choice.onclick=()=>{
+    const color=parseInt(choice.dataset.color,16);
+    applyShipColor(color);
+    localStorage.setItem('voidStrikeShipColor','0x'+color.toString(16).padStart(6,'0'));
+    document.querySelectorAll('.choice[data-color]').forEach(c=>c.classList.remove('active'));choice.classList.add('active');
+  };
+}
+for(const setting of ['qualitySetting','screenShake','autoFire']){
+  const el=document.getElementById(setting);
+  const saved=localStorage.getItem('voidStrike_'+setting);
+  if(saved!==null)el.type==='checkbox'?el.checked=saved==='true':el.value=saved;
+  el.addEventListener(el.type==='checkbox'?'change':'change',()=>{
+    localStorage.setItem('voidStrike_'+setting,el.type==='checkbox'?el.checked:el.value);
+    if(setting==='qualitySetting')renderer.setPixelRatio(Math.min(Number(el.value)*devicePixelRatio,2));
+  });
+}
+document.getElementById('restartBtn').onclick=()=>{document.getElementById('gameover').style.display='none';reset()};
 
 let camYaw=0,camPitch=.08,fireCooldown=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(.033,(clock?.getElapsedTime()||0));
