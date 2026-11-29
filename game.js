@@ -113,6 +113,8 @@ const invisibleSideBarriers={left:-13.5,right:13.5};
 
 let bullets=[], enemies=[], particles=[], running=false, mouseDown=false, touchFire=false;
 let wave=1,score=0,health=100,shield=100,spawnQueue=0,spawnTimer=0, boss=null, distance=0, speed=1.15;
+let selectedWorld=1,selectedChapter=1;
+const storyWorlds=['ÓRBITA CINZA','NÉVOA VERMELHA','ARCOS GÊMEOS','FORTALEZA AZUL','DISTRITO FINAL','VOID PRIME'];
 const keys={};
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousedown',()=>mouseDown=true);addEventListener('mouseup',()=>mouseDown=false);renderer.domElement.addEventListener('contextmenu',e=>e.preventMenu);
@@ -200,10 +202,51 @@ function burst(p,color=0xff7b73,count=12){for(let i=0;i<count;i++){const m=new T
 
 function enemyBullet(p){const b=new THREE.Mesh(new THREE.SphereGeometry(.22,7,7),new THREE.MeshBasicMaterial({color:0xff4f70}));b.position.copy(p);b.userData={vel:p.clone().sub(player.position).normalize().multiplyScalar(-.23),life:4,enemy:true};scene.add(b);bullets.push(b)}
 
-function startWave(){document.getElementById('announcement').textContent=wave%5===0?'DREADNOUGHT':'WAVE '+wave;document.getElementById('announcement').classList.add('show');setTimeout(()=>document.getElementById('announcement').classList.remove('show'),1400);spawnQueue=wave%5===0?1:5+wave*2;spawnTimer=0}
+function startWave(){
+  const bossChapter=selectedChapter===7;
+  document.getElementById('announcement').textContent=bossChapter?'BOSS // C.7':'MUNDO '+selectedWorld+' // C.'+selectedChapter;
+  document.getElementById('announcement').classList.add('show');
+  setTimeout(()=>document.getElementById('announcement').classList.remove('show'),1400);
+  spawnQueue=bossChapter?1:5+selectedChapter*2+(selectedWorld-1)*3;
+  spawnTimer=0;
+}
 function reset(){wave=1;score=0;distance=0;speed=1.15;health=shield=100;enemies.forEach(e=>scene.remove(e));bullets.forEach(b=>scene.remove(b));if(boss){scene.remove(boss);boss=null}enemies=[];bullets=[];player.position.set(0,-1,0);document.getElementById('bossHealth').style.display='none';document.getElementById('gameover').style.display='none';running=true;startWave()}
 const start=document.getElementById('start');
-document.getElementById('storyBtn').onclick=()=>{start.style.display='none';reset()};
+const storyMenu=document.getElementById('storyMenu');
+const worldGrid=document.getElementById('worldGrid');
+const chapterGrid=document.getElementById('chapterGrid');
+const storySubtitle=document.getElementById('storySubtitle');
+let unlockedWorld=Number(localStorage.getItem('voidStrikeUnlockedWorld')||1);
+let storyProgress=JSON.parse(localStorage.getItem('voidStrikeStoryProgress')||'{}');
+
+function openStoryWorld(world){
+  selectedWorld=world;
+  storySubtitle.textContent=`MUNDO ${world} // ${storyWorlds[world-1]}`;
+  chapterGrid.innerHTML='';
+  for(let chapter=1;chapter<=7;chapter++){
+    const completed=storyProgress[`${world}-${chapter}`];
+    const previousComplete=chapter===1||(storyProgress[`${world}-${chapter-1}`]);
+    const locked=!previousComplete;
+    const button=document.createElement('button');
+    button.className=`chapter-btn${chapter===7?' boss':''}${locked?' locked':''}`;
+    button.textContent=chapter===7?'C. 7\nBOSS':'C. '+chapter+(completed?'\n✓':'');
+    button.onclick=()=>{if(!locked){selectedChapter=chapter;storyMenu.style.display='none';reset()}};
+    chapterGrid.appendChild(button);
+  }
+}
+
+function buildWorldMenu(){
+  worldGrid.innerHTML='';
+  for(let world=1;world<=6;world++){
+    const button=document.createElement('button');
+    button.className='world-btn'+(world>unlockedWorld?' locked':'');
+    button.textContent=`MUNDO ${world}\n${storyWorlds[world-1]}`+(world>unlockedWorld?'\nBLOQUEADO':'');
+    button.onclick=()=>{if(world<=unlockedWorld)openStoryWorld(world)};
+    worldGrid.appendChild(button);
+  }
+}
+
+document.getElementById('storyBtn').onclick=()=>{buildWorldMenu();storyMenu.style.display='flex';openStoryWorld(Math.min(unlockedWorld,6))};
 for(const [buttonId,screenId] of [['workshopBtn','workshop'],['achievementsBtn','achievements'],['settingsBtn','settings']]){
   document.getElementById(buttonId).onclick=()=>{document.getElementById(screenId).style.display='flex'};
 }
@@ -243,12 +286,12 @@ if(running){
   for(const car of traffic){car.position.z+=car.userData.speed+speed*.28;if(car.position.z>22)car.position.z=-280-Math.random()*35;}
   for(const building of cityBuildings){building.position.z+=speed*.28;if(building.position.z>35)building.position.z=-330-Math.random()*80;}
  if(mouseDown||touchFire)shoot();
- spawnTimer+=.016;if(spawnQueue>0&&spawnTimer>.65){spawnTimer=0;spawnQueue--;if(wave%5===0&&!boss&&spawnQueue===0)spawnBoss();else if(wave%5!==0)spawnEnemy()}
+ spawnTimer+=.016;if(spawnQueue>0&&spawnTimer>.65){spawnTimer=0;spawnQueue--;if(selectedChapter===7&&!boss&&spawnQueue===0)spawnBoss();else if(selectedChapter!==7)spawnEnemy()}
  for(const e of [...enemies]){e.position.z+=e.userData.speed*(.9+wave*.02);e.position.x+=Math.sin(performance.now()*.001+e.userData.rot)*.018;e.lookAt(player.position);e.rotation.z+=.01;e.userData.fire-=.016;if(e.userData.fire<0&&e.position.z>-20){e.userData.fire=1.8+Math.random()*2;enemyBullet(e.position)}if(e.position.z>12){damage(18);scene.remove(e);enemies.splice(enemies.indexOf(e),1)}}
- if(boss){boss.rotation.z+=.005;boss.position.x=Math.sin(performance.now()*0.00035)*12;boss.position.z=-42+Math.cos(performance.now()*0.0005)*5;boss.lookAt(player.position);boss.userData.fire-=.016;if(boss.userData.fire<0){boss.userData.fire=.7;for(let i=-1;i<=1;i++){const p=boss.position.clone();p.x+=i*2.4;enemyBullet(p)}}boss.rotation.y+=.008;const pct=boss.userData.hp/boss.userData.maxHp*100;document.getElementById('bossFill').style.width=pct+'%';if(pct<=0){burst(boss.position,0xff5d66,60);scene.remove(boss);boss=null;document.getElementById('bossHealth').style.display='none';score+=5000;wave++;startWave()}}
+ if(boss){boss.rotation.z+=.005;boss.position.x=Math.sin(performance.now()*0.00035)*12;boss.position.z=-42+Math.cos(performance.now()*0.0005)*5;boss.lookAt(player.position);boss.userData.fire-=.016;if(boss.userData.fire<0){boss.userData.fire=.7;for(let i=-1;i<=1;i++){const p=boss.position.clone();p.x+=i*2.4;enemyBullet(p)}}boss.rotation.y+=.008;const pct=boss.userData.hp/boss.userData.maxHp*100;document.getElementById('bossFill').style.width=pct+'%';if(pct<=0){burst(boss.position,0xff5d66,60);scene.remove(boss);boss=null;document.getElementById('bossHealth').style.display='none';score+=5000;storyProgress[`${selectedWorld}-${selectedChapter}`]=true;if(selectedChapter===7&&unlockedWorld<6&&selectedWorld===unlockedWorld){unlockedWorld++;localStorage.setItem('voidStrikeUnlockedWorld',String(unlockedWorld))}localStorage.setItem('voidStrikeStoryProgress',JSON.stringify(storyProgress));storyMenu.style.display='flex';buildWorldMenu();openStoryWorld(selectedWorld);running=false}}
  for(const b of [...bullets]){b.position.add(b.userData.vel);b.userData.life-=.016;if(b.userData.enemy){if(b.position.distanceTo(player.position)<1.5){damage(9);burst(b.position,0x73f7ff,8);scene.remove(b);bullets.splice(bullets.indexOf(b),1)} }else{for(const e of [...enemies])if(b.position.distanceTo(e.position)<2.1){e.userData.hp--;burst(b.position,0xff9b64,7);e.scale.setScalar(1.16);setTimeout(()=>{if(e.parent)e.scale.setScalar(1)},70);scene.remove(b);bullets.splice(bullets.indexOf(b),1);if(e.userData.hp<=0){burst(e.position,0xff5c72,24);scene.remove(e);enemies.splice(enemies.indexOf(e),1);score+=100}break}if(boss&&b.position.distanceTo(boss.position)<4.7){boss.userData.hp-=1;burst(b.position,0xff8a73,5);scene.remove(b);bullets.splice(bullets.indexOf(b),1)} }if(b.userData.life<=0||b.position.z<-75){scene.remove(b);bullets.splice(bullets.indexOf(b),1)}}
  for(const p of [...particles]){p.position.add(p.userData.vel);p.userData.vel.multiplyScalar(.96);p.userData.life-=.016;if(p.userData.life<=0){scene.remove(p);particles.splice(particles.indexOf(p),1)}}
- if(!boss&&spawnQueue===0&&enemies.length===0&&wave%5!==0){wave++;score+=500;startWave()}
+ if(!boss&&spawnQueue===0&&enemies.length===0&&selectedChapter!==7){storyProgress[`${selectedWorld}-${selectedChapter}`]=true;localStorage.setItem('voidStrikeStoryProgress',JSON.stringify(storyProgress));storyMenu.style.display='flex';buildWorldMenu();openStoryWorld(selectedWorld);running=false}
  document.getElementById('score').textContent=String(score).padStart(6,'0');document.getElementById('wave').textContent=String(wave).padStart(2,'0');
 }
  const target=new THREE.Vector3(player.position.x*.45,5.5,13);camera.position.lerp(target,.065);camera.lookAt(player.position.x*.32,-2,-18);
