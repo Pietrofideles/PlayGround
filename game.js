@@ -30,9 +30,49 @@ const keys={};
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousedown',()=>mouseDown=true);addEventListener('mouseup',()=>mouseDown=false);renderer.domElement.addEventListener('contextmenu',e=>e.preventMenu);
 
-let stickActive=false,stickDX=0,stickDY=0;const stick=document.getElementById('stick'),knob=document.getElementById('knob');
-stick.addEventListener('pointerdown',e=>{stickActive=true;stick.setPointerCapture(e.pointerId);updateStick(e)});stick.addEventListener('pointermove',e=>{if(stickActive)updateStick(e)});stick.addEventListener('pointerup',()=>{stickActive=false;stickDX=stickDY=0;knob.style.transform='translate(0,0)' });
-function updateStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,x=e.clientX-cx,y=e.clientY-cy,d=Math.min(38,Math.hypot(x,y)),a=Math.atan2(y,x);stickDX=Math.cos(a)*d/38;stickDY=Math.sin(a)*d/38;knob.style.transform=`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`}
+let stickActive=false,stickDX=0,stickDY=0,stickPointerId=null;
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+
+function resetStick(){
+  stickActive=false;
+  stickPointerId=null;
+  stickDX=0;
+  stickDY=0;
+  knob.style.transform='translate(0px, 0px)';
+}
+
+stick.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  stickActive=true;
+  stickPointerId=e.pointerId;
+  stick.setPointerCapture(e.pointerId);
+  updateStick(e);
+});
+stick.addEventListener('pointermove',e=>{
+  if(stickActive && e.pointerId===stickPointerId) updateStick(e);
+});
+stick.addEventListener('pointerup',e=>{
+  if(e.pointerId===stickPointerId) resetStick();
+});
+stick.addEventListener('pointercancel',e=>{
+  if(e.pointerId===stickPointerId) resetStick();
+});
+stick.addEventListener('lostpointercapture',e=>{
+  if(e.pointerId===stickPointerId) resetStick();
+});
+
+function updateStick(e){
+  const r=stick.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const dx=e.clientX-cx, dy=e.clientY-cy;
+  const distance=Math.hypot(dx,dy);
+  const maxDistance=r.width*.32;
+  const scale=distance>maxDistance ? maxDistance/distance : 1;
+  const x=dx*scale, y=dy*scale;
+  stickDX=x/maxDistance;
+  stickDY=y/maxDistance;
+  knob.style.transform=`translate(${x}px, ${y}px)`;
+}
 const fireTouch=document.getElementById('fireTouch');fireTouch.addEventListener('pointerdown',e=>{touchFire=true;fireTouch.setPointerCapture(e.pointerId)});fireTouch.addEventListener('pointerup',()=>touchFire=false);
 
 function enemyMesh(boss=false){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:boss?0x401322:0x772333,metalness:.7,roughness:.35,emissive:boss?0x66051f:0x37050c,emissiveIntensity:.8});
@@ -58,7 +98,12 @@ let camYaw=0,camPitch=.08,fireCooldown=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(.033,(clock?.getElapsedTime()||0));
 if(running){
  const moveX=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickDX;
- player.position.x+=moveX*.30;player.position.x=Math.max(-13.5,Math.min(13.5,player.position.x));player.position.z=0;player.position.y=-1+((keys.KeyW||keys.ArrowUp)?1.3:0)-((keys.KeyS||keys.ArrowDown)?1.1:0);player.rotation.z=-moveX*.18;player.rotation.z*=.92;
+ player.position.x+=moveX*.30;player.position.x=Math.max(-13.5,Math.min(13.5,player.position.x));
+ player.position.y-=stickDY*.22;
+ player.position.y+=((keys.KeyW||keys.ArrowUp)?0.22:0)-((keys.KeyS||keys.ArrowDown)?0.22:0);
+ player.position.y=Math.max(-5.2,Math.min(3.8,player.position.y));
+ player.position.z=0;
+ player.rotation.z=-moveX*.18;player.rotation.z*=.92;
  distance+=speed*.16;score=Math.floor(distance*10);speed=Math.min(2.2,1.15+distance*.0008);track.position.z=(distance*1.6)%8;
  if(mouseDown||touchFire)shoot();
  spawnTimer+=.016;if(spawnQueue>0&&spawnTimer>.65){spawnTimer=0;spawnQueue--;if(wave%5===0&&!boss&&spawnQueue===0)spawnBoss();else if(wave%5!==0)spawnEnemy()}
