@@ -42,6 +42,43 @@ function makeTrafficCar(color,z,laneIndex){
 const trafficColors=[0x2876a8,0xc7473e,0xd7d8d2,0xe0a12e,0x596a7b,0x42a58a];
 for(let i=0;i<10;i++)makeTrafficCar(trafficColors[i%trafficColors.length],-22-i*34,i%trafficLanes.length);
 
+const cityBuildings=[];
+const buildingColors=[0x637687,0x78818a,0x52697a,0x827b72,0x607079];
+const windowMaterial=new THREE.MeshBasicMaterial({color:0xffd88a});
+function makeBuilding(side,z,index){
+  const building=new THREE.Group();
+  const width=7+Math.random()*7,depth=8+Math.random()*9,height=16+Math.random()*34;
+  const facade=new THREE.MeshStandardMaterial({color:buildingColors[index%buildingColors.length],roughness:.88,metalness:.08});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),facade);
+  body.position.y=height/2-8;
+  building.add(body);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(width*.72,1.2,depth*.7),facade);
+  roof.position.set(0,height-7,0);
+  building.add(roof);
+  const rows=Math.floor(height/4.2),columns=Math.max(2,Math.floor(width/2.5));
+  for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+    if(Math.random()<.28)continue;
+    const wx=-width/2+(col+.5)*width/columns;
+    const wy=-8+2.7+row*4.1;
+    const window=new THREE.Mesh(new THREE.BoxGeometry(.78,1.35,.07),windowMaterial);
+    window.position.set(wx,wy,depth/2+.045);
+    building.add(window);
+  }
+  const roadSide=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,.78),windowMaterial);
+  for(let row=0;row<rows;row++)for(let col=0;col<Math.max(1,Math.floor(depth/3));col++){
+    if(Math.random()<.4)continue;
+    const wz=-depth/2+(col+.5)*depth/Math.max(1,Math.floor(depth/3));
+    const sideWindow=roadSide.clone();
+    sideWindow.position.set(side*(width/2+.045),-8+2.7+row*4.1,wz);
+    building.add(sideWindow);
+  }
+  building.position.set(side*(24+Math.random()*9),0,z);
+  building.userData={side};
+  scene.add(building);
+  cityBuildings.push(building);
+}
+for(let i=0;i<18;i++)makeBuilding(i%2===0?-1:1,-18-Math.floor(i/2)*38,Math.floor(i/2));
+
 for(let i=0;i<220;i++){const s=new THREE.PointsMaterial({color:i%8?0xc6f5ff:0xffc17a,transparent:true,opacity:.5+Math.random()*.45,size:.18});const p=new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3((Math.random()-.5)*260,(Math.random()-.5)*100,(Math.random()-.5)*300)]),s);scene.add(p)}
 
 function makeShip(){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0xbac7cf,metalness:.82,roughness:.28});const dark=new THREE.MeshStandardMaterial({color:0x162230,metalness:.9,roughness:.25});
@@ -135,6 +172,7 @@ if(running){
  player.rotation.z=-moveX*.18;player.rotation.z*=.92;
  distance+=speed*.16;score=Math.floor(distance*10);speed=Math.min(2.2,1.15+distance*.0008);track.position.z=(distance*1.6)%8;
   for(const car of traffic){car.position.z+=car.userData.speed+speed*.28;if(car.position.z>22)car.position.z=-280-Math.random()*35;}
+  for(const building of cityBuildings){building.position.z+=speed*.28;if(building.position.z>35)building.position.z=-330-Math.random()*80;}
  if(mouseDown||touchFire)shoot();
  spawnTimer+=.016;if(spawnQueue>0&&spawnTimer>.65){spawnTimer=0;spawnQueue--;if(wave%5===0&&!boss&&spawnQueue===0)spawnBoss();else if(wave%5!==0)spawnEnemy()}
  for(const e of [...enemies]){e.position.z+=e.userData.speed*(.9+wave*.02);e.position.x+=Math.sin(performance.now*.001+e.userData.rot)*.018;e.lookAt(player.position);e.rotation.z+=.01;e.userData.fire-=.016;if(e.userData.fire<0&&e.position.z>-20){e.userData.fire=1.8+Math.random()*2;enemyBullet(e.position)}if(e.position.z>12){damage(18);scene.remove(e);enemies.splice(enemies.indexOf(e),1)}}
