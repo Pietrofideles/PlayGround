@@ -1,15 +1,19 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const game=document.getElementById('game');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.FogExp2(0x9bbdce,.006);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x030817); scene.fog=new THREE.FogExp2(0x030817,.0045);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,1000);
 const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; game.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x637b8c,2.8));
-const sun=new THREE.DirectionalLight(0xffffff,3.2); sun.position.set(-20,40,20); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x536dba,0x101326,.8));
+const moonlight=new THREE.DirectionalLight(0x9ab8ff,1.35); moonlight.position.set(-20,40,20); scene.add(moonlight);
+const moon=new THREE.Group();
+const moonDisk=new THREE.Mesh(new THREE.SphereGeometry(12,32,24),new THREE.MeshBasicMaterial({color:0xe9efff}));moon.add(moonDisk);
+const moonHalo=new THREE.Mesh(new THREE.SphereGeometry(16,32,24),new THREE.MeshBasicMaterial({color:0x809cff,transparent:true,opacity:.11,side:THREE.BackSide,depthWrite:false}));moon.add(moonHalo);
+moon.position.set(0,42,-300);scene.add(moon);
 
 const track=new THREE.Group();
-const trackFloor=new THREE.Mesh(new THREE.PlaneGeometry(38,800),new THREE.MeshStandardMaterial({color:0x506879,metalness:.08,roughness:.82}));
+const trackFloor=new THREE.Mesh(new THREE.PlaneGeometry(38,800),new THREE.MeshStandardMaterial({color:0x171d31,metalness:.12,roughness:.9}));
 trackFloor.rotation.x=-Math.PI/2;trackFloor.position.y=-8;track.add(trackFloor);
 for(const x of [-10,-3.333,3.333,10]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,800),new THREE.MeshBasicMaterial({color:0x79d7eb}));rail.position.set(x,-7.88,0);track.add(rail)}
 for(let z=-390;z<410;z+=8){for(const x of [-16.5,16.5]){const marker=new THREE.Mesh(new THREE.BoxGeometry(.18,.35,3.6),new THREE.MeshBasicMaterial({color:0xffb25c}));marker.position.set(x,-7.62,z);track.add(marker)}}
@@ -19,7 +23,7 @@ const traffic=[];
 const trafficLanes=[-10,-3.5,3.5,10];
 function makeTrafficCar(color,z,laneIndex){
   const car=new THREE.Group();
-  const paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.36});
+  const paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.36,emissive:color,emissiveIntensity:.08});
   const glass=new THREE.MeshStandardMaterial({color:0x183342,metalness:.35,roughness:.2});
   const rubber=new THREE.MeshStandardMaterial({color:0x10151b,roughness:.86});
   const body=new THREE.Mesh(new THREE.BoxGeometry(3.1,.72,5.2),paint);body.position.y=.43;car.add(body);
@@ -29,10 +33,12 @@ function makeTrafficCar(color,z,laneIndex){
     const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,12),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.31,zWheel);car.add(wheel);
     const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,10),new THREE.MeshStandardMaterial({color:0xaebbc2,metalness:.8,roughness:.25}));hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub);
   }
-  const headlightMat=new THREE.MeshBasicMaterial({color:0xfff0bd});
-  const tailLightMat=new THREE.MeshBasicMaterial({color:0xff3648});
+  const headlightMat=new THREE.MeshBasicMaterial({color:0xfff3c4});
+  const headlightBeamMat=new THREE.MeshBasicMaterial({color:0xffe7a0,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide});
+  const tailLightMat=new THREE.MeshBasicMaterial({color:0xff263d});
   for(const x of [-1.05,1.05]){
     const headlight=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.08),headlightMat);headlight.position.set(x,.48,2.65);car.add(headlight);
+    const beam=new THREE.Mesh(new THREE.ConeGeometry(1.9,17,16,1,true),headlightBeamMat);beam.rotation.x=Math.PI/2;beam.position.set(x,.42,11);car.add(beam);
     const taillight=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.08),tailLightMat);taillight.position.set(x,.48,-2.65);car.add(taillight);
   }
   car.position.set(trafficLanes[laneIndex],-7.35,z);
@@ -43,12 +49,14 @@ const trafficColors=[0x2876a8,0xc7473e,0xd7d8d2,0xe0a12e,0x596a7b,0x42a58a];
 for(let i=0;i<10;i++)makeTrafficCar(trafficColors[i%trafficColors.length],-22-i*34,i%trafficLanes.length);
 
 const cityBuildings=[];
-const buildingColors=[0x637687,0x78818a,0x52697a,0x827b72,0x607079];
-const windowMaterial=new THREE.MeshBasicMaterial({color:0xffd88a});
+const buildingColors=[0x18263f,0x20243d,0x142d3b,0x30213c,0x172b32];
+const neonColors=[0x22e6ff,0xff3fbd,0x9b69ff,0x38ffb2,0xffb52e];
+const windowMaterials=[0x22e6ff,0xff3fbd,0x9b69ff,0x38ffb2,0xffb52e].map(color=>new THREE.MeshBasicMaterial({color}));
 function makeBuilding(side,z,index){
   const building=new THREE.Group();
   const width=7+Math.random()*7,depth=8+Math.random()*9,height=16+Math.random()*34;
-  const facade=new THREE.MeshStandardMaterial({color:buildingColors[index%buildingColors.length],roughness:.88,metalness:.08});
+  const facade=new THREE.MeshStandardMaterial({color:buildingColors[index%buildingColors.length],roughness:.88,metalness:.08,emissive:buildingColors[index%buildingColors.length],emissiveIntensity:.18});
+  const neonMaterial=new THREE.MeshBasicMaterial({color:neonColors[index%neonColors.length]});
   const body=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),facade);
   body.position.y=height/2-8;
   building.add(body);
@@ -60,18 +68,23 @@ function makeBuilding(side,z,index){
     if(Math.random()<.28)continue;
     const wx=-width/2+(col+.5)*width/columns;
     const wy=-8+2.7+row*4.1;
-    const window=new THREE.Mesh(new THREE.BoxGeometry(.78,1.35,.07),windowMaterial);
+    const window=new THREE.Mesh(new THREE.BoxGeometry(.78,1.35,.07),windowMaterials[Math.floor(Math.random()*windowMaterials.length)]);
     window.position.set(wx,wy,depth/2+.045);
     building.add(window);
   }
-  const roadSide=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,.78),windowMaterial);
+  const roadSide=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,.78),windowMaterials[0]);
   for(let row=0;row<rows;row++)for(let col=0;col<Math.max(1,Math.floor(depth/3));col++){
     if(Math.random()<.4)continue;
     const wz=-depth/2+(col+.5)*depth/Math.max(1,Math.floor(depth/3));
     const sideWindow=roadSide.clone();
+    sideWindow.material=windowMaterials[Math.floor(Math.random()*windowMaterials.length)];
     sideWindow.position.set(side*(width/2+.045),-8+2.7+row*4.1,wz);
     building.add(sideWindow);
   }
+  const neonStrip=new THREE.Mesh(new THREE.BoxGeometry(width+.16,.18,.12),neonMaterial);
+  neonStrip.position.set(0,height-8,depth/2+.09);building.add(neonStrip);
+  const rooftopSign=new THREE.Mesh(new THREE.BoxGeometry(width*.56,1.1,.2),neonMaterial);
+  rooftopSign.position.set(0,height-5,depth/2+.12);building.add(rooftopSign);
   building.position.set(side*(24+Math.random()*9),0,z);
   building.userData={side};
   scene.add(building);
