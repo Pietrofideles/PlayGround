@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>LAST DAWN — Survival</title>
+  <style>
+    :root{--amber:#d9a86c;--ink:#090c0b;--panel:#101512cc;--green:#98ad7a}
+    *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#090c0b;font-family:Inter,Arial,sans-serif;color:#edf0e8;touch-action:none}
+    canvas{display:block}
+    #game{position:fixed;inset:0}
+    .vignette{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 180px #000d,inset 0 -120px 100px #0009}
+    #hud{position:absolute;inset:0;pointer-events:none}
+    .topbar{position:absolute;left:28px;top:24px;width:292px}
+    .brand{font-family:Georgia,serif;font-size:12px;letter-spacing:5px;color:#bfc6b6;text-transform:uppercase;margin-bottom:12px}
+    .brand b{display:block;font-size:23px;letter-spacing:3px;color:#f2eee3;margin-top:3px}
+    .meters{display:flex;gap:10px}.meter{flex:1}.meter-label{font-size:9px;letter-spacing:2px;color:#bdc5b5;margin-bottom:5px}.track{height:5px;background:#ffffff18;border-radius:8px;overflow:hidden}.fill{height:100%;background:var(--amber);box-shadow:0 0 12px #d9a86c55;transition:.25s}.health .fill{background:#a7b58b}.stamina .fill{background:#d4c9a3}
+    #objective{position:absolute;left:28px;bottom:42px;border-left:2px solid var(--amber);padding:8px 0 8px 14px;width:280px;background:linear-gradient(90deg,#0d120dcc,transparent)}
+    .eyebrow{font-size:9px;letter-spacing:3px;color:#d8b078;text-transform:uppercase}.objective-title{font-family:Georgia,serif;font-size:16px;margin-top:5px}.objective-sub{font-size:10px;color:#abb3a5;margin-top:5px}
+    #compass{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:320px;text-align:center;color:#cbd1c4;font-size:10px;letter-spacing:7px;text-shadow:0 2px 5px #000}.needle{height:1px;background:linear-gradient(90deg,transparent,#cad0c077,transparent);margin:7px 0 3px}.needle:after{content:'';display:block;width:5px;height:5px;margin:-2px auto;background:#d5ad74;transform:rotate(45deg)}
+    #daycard{position:absolute;right:28px;top:24px;text-align:right}.daynum{font-family:Georgia,serif;font-size:30px}.daymeta{font-size:9px;letter-spacing:2px;color:#adb5a7;margin-top:4px}
+    #inventory{position:absolute;right:28px;bottom:38px;display:flex;gap:8px}.slot{width:44px;height:44px;border:1px solid #b8c1ad55;background:#111711aa;position:relative;pointer-events:auto}.slot.active{border-color:#d9b37b}.slot span{position:absolute;bottom:-15px;left:0;width:100%;text-align:center;font-size:9px;color:#c2c9ba}.slot svg{width:100%;height:100%;padding:8px}.count{position:absolute;right:4px;top:2px;font-size:9px;color:#eee}
+    #prompt{position:absolute;left:50%;bottom:150px;transform:translateX(-50%) scale(.95);padding:8px 13px;border:1px solid #d3c79c55;background:#111611cc;font-size:11px;letter-spacing:1px;opacity:0;transition:.18s}#prompt.show{opacity:1;transform:translateX(-50%) scale(1)}
+    #crosshair{position:absolute;left:50%;top:50%;width:4px;height:4px;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 5px #000}
+    #start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#1a201d88,#060807 70%);z-index:20}.startbox{text-align:center}.startbox h1{font-family:Georgia,serif;font-size:clamp(38px,7vw,74px);letter-spacing:12px;margin:0;text-shadow:0 5px 30px #000}.startbox p{font-size:10px;letter-spacing:4px;color:#bbbfae;margin:18px 0 28px}.startbox button{pointer-events:auto;border:1px solid #baa16f;background:#171c17bb;color:#efe9d8;padding:14px 38px;letter-spacing:3px;font-size:10px;cursor:pointer}#start.hidden{display:none}
+    #toast{position:absolute;left:50%;top:31%;transform:translate(-50%,20px);font-size:11px;letter-spacing:2px;color:#ebe3cf;opacity:0;transition:.3s;text-shadow:0 2px 8px #000}#toast.show{transform:translate(-50%,0);opacity:1}
+    #touch{display:none}.touchstick{position:absolute;width:110px;height:110px;border-radius:50%;border:1px solid #ffffff18;background:#ffffff08}.touchstick:after{content:'';position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#ffffff22}.left{left:25px;bottom:28px}.right{right:25px;bottom:28px}.action{position:absolute;right:145px;bottom:42px;width:58px;height:58px;border-radius:50%;border:1px solid #d9b37b55;background:#d9b37b18;color:#eee;text-align:center;line-height:58px;font-size:18px}
+    @media(max-width:700px),(pointer:coarse){#touch{display:block}.topbar{left:14px;top:12px;width:210px}.brand b{font-size:16px}.brand{font-size:8px}.topbar .meters{max-width:190px}#compass{top:12px;width:200px}#daycard{right:14px;top:12px}.daynum{font-size:20px}#objective{left:14px;bottom:150px;width:220px}#inventory{right:14px;bottom:112px}.slot{width:38px;height:38px}.vignette{box-shadow:inset 0 0 100px #000b,inset 0 -70px 70px #0008}}
+  </style>
+</head>
+<body>
+<div id="game"></div><div class="vignette"></div>
+<div id="hud"><div class="topbar"><div class="brand">SILENT REGION<b>LAST DAWN</b></div><div class="meters"><div class="meter health"><div class="meter-label">SAÚDE <span id="hpnum">100</span></div><div class="track"><div id="hp" class="fill" style="width:100%"></div></div></div><div class="meter stamina"><div class="meter-label">RESISTÊNCIA</div><div class="track"><div id="stamina" class="fill" style="width:100%"></div></div></div></div></div>
+<div id="compass">O&nbsp;&nbsp;&nbsp; NE &nbsp;&nbsp;&nbsp;L&nbsp;<div class="needle"></div></div><div id="daycard"><div class="daynum" id="day">DIA 01</div><div class="daymeta" id="clock">06:20 • CLARO</div></div>
+<div id="objective"><div class="eyebrow">OBJETIVO ATIVO</div><div class="objective-title">Encontre o ponto seguro</div><div class="objective-sub" id="objectiveSub">Distância: 340 m</div></div>
+<div id="inventory"><div class="slot active"><svg viewBox="0 0 64 64"><path d="M27 52V32L14 14h36L37 32v20zM24 52h16" fill="#b7b09b"/><path d="M27 32h10" stroke="#e5dec5"/></svg><b class="count" id="woodCount">0</b><span>LENHA</span></div><div class="slot"><svg viewBox="0 0 64 64"><path d="M32 8l5 15 16 2-12 11 4 16-13-8-13 8 4-16L11 25l16-2z" fill="#9b9d86"/></svg><b class="count" id="stoneCount">0</b><span>PEDRA</span></div><div class="slot"><svg viewBox="0 0 64 64"><path d="M33 9C18 18 15 29 18 40c3 12 18 17 27 7 12-13 2-30-12-38z" fill="#6f765f"/><path d="M32 18c-6 11-5 20 1 29" fill="none" stroke="#cbd1a5"/></svg><b class="count" id="foodCount">0</b><span>COMIDA</span></div></div>
+<div id="crosshair"></div><div id="prompt"></div><div id="toast"></div>
+<div id="touch"><div class="touchstick left" id="leftStick"></div><div class="touchstick right" id="rightStick"></div><div class="action" id="action">E</div></div></div>
+<div id="start"><div class="startbox"><h1>LAST DAWN</h1><p>SOBREVIVA. EXPLORE. NÃO PARE.</p><button id="startBtn">ENTRAR NA ZONA</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const game=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9ba49a); scene.fog=new THREE.FogExp2(0x9ba49a,.006);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1000); 
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;game.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce5d8,0x33402f,2));
+const sun=new THREE.DirectionalLight(0xfff0c4,3);sun.position.set(-80,120,-40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600,40,40),new THREE.MeshStandardMaterial({color:0x66705a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const pos=ground.geometry.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);pos.setZ(i,(Math.sin(x*.035)*1.4+Math.cos(y*.028)*1.1+Math.sin((x+y)*.08)*.35));}ground.geometry.computeVertexNormals();
+
+function terrainH(x,z){return Math.sin(x*.035)*1.4+Math.cos(z*.028)*1.1+Math.sin((x+z)*.08)*.35}
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.9})}
+// Trees
+const trunks=[],trees=[];for(let i=0;i<210;i++){const x=(Math.random()-.5)*520,z=(Math.random()-.5)*520;if(Math.hypot(x,z)<20)continue;const h=5+Math.random()*5;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.55,h,7),mat(0x554d3c));trunk.position.set(x,terrainH(x,z)+h/2,z);trunk.castShadow=true;trunk.receiveShadow=true;scene.add(trunk);trunks.push(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(2.5+Math.random(),5+Math.random()*3,7),mat(Math.random()>.3?0x3d4b34:0x4c563f));crown.position.set(x,terrainH(x,z)+h+1,z);crown.castShadow=true;scene.add(crown);trees.push(crown)}
+// rocks
+const resources=[];for(let i=0;i<28;i++){const x=(Math.random()-.5)*430,z=(Math.random()-.5)*430;const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+Math.random()*1.1,0),mat(0x77796f));r.position.set(x,terrainH(x,z)+.5,z);r.scale.y=.7;r.rotation.set(Math.random(),Math.random(),Math.random());r.castShadow=true;scene.add(r);r.userData={type:'stone',active:true};resources.push(r)}
+// supplies / berries
+for(let i=0;i<24;i++){const x=(Math.random()-.5)*390,z=(Math.random()-.5)*390;const r=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,0),mat(0x7a4d42));r.position.set(x,terrainH(x,z)+.5,z);r.castShadow=true;scene.add(r);r.userData={type:'wood',active:true};resources.push(r)}
+for(let i=0;i<16;i++){const x=(Math.random()-.5)*390,z=(Math.random()-.5)*390;const r=new THREE.Mesh(new THREE.SphereGeometry(.48,7,5),mat(0x6e6d32));r.position.set(x,terrainH(x,z)+.6,z);r.castShadow=true;scene.add(r);r.userData={type:'food',active:true};resources.push(r)}
+// Safe cabin
+const cabin=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(15,7,11),mat(0x514638));base.position.y=4;base.castShadow=true;cabin.add(base);const roof=new THREE.Mesh(new THREE.ConeGeometry(10,5,4),mat(0x30352f));roof.position.y=9.5;roof.rotation.y=Math.PI/4;roof.scale.z=.82;roof.castShadow=true;cabin.add(roof);cabin.position.set(-95,terrainH(-95,-95),-95);scene.add(cabin);
+// Tower landmark
+const tower=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1.2,2,18,8),mat(0x55564c));shaft.position.y=9;tower.add(shaft);tower.position.set(110,terrainH(110,-130),-130);tower.traverse(o=>o.castShadow=true);scene.add(tower);
+
+// player
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.8,5,8),mat(0x4a4f43));body.position.y=1.45;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),mat(0xb1a48c));head.position.y=3.35;head.castShadow=true;player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,1.1),mat(0x5b503c));pack.position.set(0,1.8,-.55);pack.castShadow=true;player.add(pack);player.position.set(0,terrainH(0,0),20);scene.add(player);
+
+let yaw=0,pitch=.18;let keys={},started=false,inv={wood:0,stone:0,food:0},hp=100,stamina=100,last=performance.now(),dayTime=6.33;
+const start=document.getElementById('start');document.getElementById('startBtn').onclick=()=>{start.classList.add('hidden');started=true;document.querySelector('canvas').requestPointerLock?.()};
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Space')keys.Space=true});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('mousemove',e=>{if(document.pointerLockElement){yaw-=e.movementX*.0025;pitch=Math.max(.02,Math.min(.55,pitch-e.movementY*.0015))}});
+
+const promptEl=document.getElementById('prompt'),toast=document.getElementById('toast');function toastMsg(s){toast.textContent=s;toast.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>toast.classList.remove('show'),1800)}
+function interact(){let nearest=null,dist=3;for(const r of resources)if(r.userData.active){const d=r.position.distanceTo(player.position);if(d<dist){dist=d;nearest=r}}if(nearest){nearest.userData.active=false;nearest.visible=false;inv[nearest.userData.type]++;document.getElementById(nearest.userData.type+'Count').textContent=inv[nearest.userData.type];toastMsg(nearest.userData.type==='wood'?'+ Lenha coletada':nearest.userData.type==='stone'?'+ Pedra coletada':'+ Comida coletada')}}
+
+let touchMove={x:0,y:0},lookTouch={x:0,y:0};const left=document.getElementById('leftStick'),right=document.getElementById('rightStick');function stick(el,fn){el.addEventListener('touchstart',e=>{e.preventCapture;e.preventDefault()},{passive:false});el.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0],b=el.getBoundingRect?.()||el.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;fn((t.clientX-cx)/55,(t.clientY-cy)/55)},{passive:false});el.addEventListener('touchend',()=>fn(0,0))}stick(left,(x,y)=>touchMove={x,y});stick(right,(x,y)=>{if(Math.abs(x)+Math.abs(y)>0){yaw-=x*.035;pitch=Math.max(.02,Math.min(.55,pitch-y*.025))}});document.getElementById('action').ontouchstart=e=>{e.preventDefault();interact()};
+
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;if(started){const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-touchMove.y;const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touchMove.x;const sprint=keys.ShiftLeft&&stamina>0;let len=Math.hypot(forward,side);if(len>1)len=1;if(forward||side){const spd=(sprint?14:8)*dt;const a=Math.atan2(side,forward)+yaw;player.position.x+=Math.sin(a)*spd*len;player.position.z-=Math.cos(a)*spd*len;yaw= yaw;player.rotation.y=a-Math.PI;if(sprint)stamina-=24*dt}else stamina=Math.min(100,stamina+14*dt);stamina=Math.max(0,stamina);const x=player.position.x,z=player.position.z;player.position.y=terrainH(x,z);document.getElementById('stamina').style.width=stamina+'%';
+const safe=Math.max(-4,pitch);const dist=12;camera.position.lerp(new THREE.Vector3(player.position.x-Math.sin(yaw)*dist*Math.cos(pitch),player.position.y+7+pitch*8,player.position.z-Math.cos(yaw)*dist*Math.cos(pitch)),.12);const look=new THREE.Vector3(player.position.x,player.position.y+2,player.position.z);camera.lookAt(look);
+let nearest=999,nearRes=null;for(const r of resources)if(r.userData.active){const d=r.position.distanceTo(player.position);if(d<nearest){nearest=d;nearRes=r}}promptEl.textContent=nearRes?(nearRes.userData.type==='wood'?'[ E ] Coletar lenha':nearRes.userData.type==='stone'?'[ E ] Coletar pedra':'[ E ] Coletar comida'):'';promptEl.classList.toggle('show',nearest<3);
+const cabDist=Math.round(player.position.distanceTo(cabin.position));document.getElementById('objectiveSub').textContent='Distância: '+cabDist+' m';dayTime=(dayTime+dt*.015)%24;document.getElementById('clock').textContent=String(Math.floor(dayTime)).padStart(2,'0')+':'+String(Math.floor((dayTime%1)*60)).padStart(2,'0')+' • '+(dayTime>5&&dayTime<18?'CLARO':'AMANHECER')
+}else{camera.position.lerp(new THREE.Vector3(22,10,35),.03);camera.lookAt(0,2,0)}renderer.render(scene,camera)}
+requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
